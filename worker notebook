@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> دفتر العامل اليومي </title>
+
+    <!-- === قسم CSS (بدون تغيير) === -->
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background-color: #ffffff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); }
+        header { text-align: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 20px; margin-bottom: 30px; }
+        header h1 { color: #0056b3; margin: 0; }
+        h2 { color: #0056b3; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="number"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; transition: background-color 0.3s; }
+        button:hover { background-color: #0056b3; }
+        #export-btn { background-color: #28a745; margin-top: 15px; }
+        #export-btn:hover { background-color: #218838; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: right; padding: 12px; border-bottom: 1px solid #ddd; }
+        thead { background-color: #f2f2f2; }
+        #no-logs-message { text-align: center; color: #888; margin-top: 20px; }
+        .totals-container { margin-top: 40px; padding: 20px; background-color: #e9f5ff; border: 1px solid #b3d7ff; border-radius: 8px; }
+        .total-item { display: flex; justify-content: space-between; font-size: 18px; padding: 10px 0; }
+        .total-item:not(:last-child) { border-bottom: 1px dashed #b3d7ff; }
+        .total-item span:first-child { font-weight: bold; }
+        .total-item span.profit { color: #28a745; font-weight: bold; }
+        .total-item span.expense { color: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <!-- === قسم HTML (بدون تغيير) === -->
+    <div class="container">
+        <header>
+            <h1>دفتر العامل اليومي (نسخة تشخيصية)</h1>
+            <p>سجّل إنتاجك ومصروفاتك واعرف أرباحك</p>
+        </header>
+        <main>
+            <div class="form-container">
+                <h2>إضافة سجل جديد</h2>
+                <form id="log-form">
+                    <div class="form-group"><label for="pieces">عدد قطع القماش المنتجة:</label><input type="number" id="pieces" placeholder="مثال: 50" required></div>
+                    <div class="form-group"><label for="price">سعر القطعة الواحدة (بالجنيه السوداني):</label><input type="number" id="price" step="0.01" placeholder="مثال: 1500" required></div>
+                    <div class="form-group"><label for="expenses">مبلغ المصروفات اليومية (بالجنيه السوداني):</label><input type="number" id="expenses" step="0.01" placeholder="مثال: 5000" required></div>
+                    <button type="submit">حفظ سجل اليوم</button>
+                </form>
+            </div>
+            <div class="totals-container">
+                <h2>الملخص المالي</h2>
+                <div class="total-item"><span>إجمالي الإيرادات:</span><span id="total-revenue">0 جنيه سوداني</span></div>
+                <div class="total-item"><span>إجمالي المصروفات:</span><span id="total-expenses" class="expense">0 جنيه سوداني</span></div>
+                <div class="total-item"><span>صافي الربح المتبقي:</span><span id="net-profit" class="profit">0 جنيه سوداني</span></div>
+                <button id="export-btn">تصدير البيانات كملف CSV</button>
+            </div>
+            <div class="logs-container">
+                <h2>السجلات المحفوظة</h2>
+                <table id="log-table">
+                    <thead><tr><th>التاريخ</th><th>عدد القطع</th><th>الإيرادات</th><th>المصروفات</th><th>صافي الربح</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p id="no-logs-message">لا توجد سجلات لعرضها حتى الآن.</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- === قسم JavaScript (مع إضافة رسائل تشخيصية) === -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // رسالة عند بدء تشغيل الكود
+            console.log("البرنامج بدأ العمل.");
+
+            const logForm = document.getElementById('log-form');
+            const exportBtn = document.getElementById('export-btn');
+            
+            // *** التحقق من دعم المتصفح للتخزين المحلي ***
+            if (typeof(Storage) === "undefined") {
+                alert("للأسف، متصفحك لا يدعم التخزين المحلي. لن يتم حفظ البيانات بعد إغلاق الصفحة.");
+            }
+
+            // تحميل السجلات عند فتح الصفحة
+            loadLogs();
+
+            // عند الضغط على زر "حفظ"
+            logForm.addEventListener('submit', function(event) {
+                event.preventDefault();
+                console.log("تم الضغط على زر الحفظ.");
+                
+                // ... (بقية الكود كما هو)
+                const pieces = parseFloat(document.getElementById('pieces').value);
+                const price = parseFloat(document.getElementById('price').value);
+                const expenses = parseFloat(document.getElementById('expenses').value);
+                const today = new Date().toLocaleDateString('ar-EG');
+                const revenue = pieces * price;
+                const net = revenue - expenses;
+                const newLog = { date: today, pieces, revenue, expenses, net };
+
+                addLogToTable(newLog);
+                saveLog(newLog);
+                updateTotals();
+                logForm.reset();
+            });
+
+            // عند الضغط على زر "تصدير"
+            exportBtn.addEventListener('click', function() {
+                console.log("تم الضغط على زر التصدير.");
+                try {
+                    const logs = JSON.parse(localStorage.getItem('workerLogs')) || [];
+                    if (logs.length === 0) {
+                        alert('لا توجد بيانات لتصديرها!');
+                        return;
+                    }
+                    let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+                    csvContent += "التاريخ,عدد القطع,الإيرادات,المصروفات,صافي الربح\n";
+                    logs.forEach(log => {
+                        const row = `${log.date},${log.pieces},${log.revenue.toFixed(2)},${log.expenses.toFixed(2)},${log.net.toFixed(2)}`;
+                        csvContent += row + "\n";
+                    });
+                    const encodedUri = encodeURI(csvContent);
+                    const link = document.createElement("a");
+                    link.setAttribute("href", encodedUri);
+                    link.setAttribute("download", "sijil_al3amel.csv");
+                    document.body.appendChild(link);
+                    console.log("جاري محاولة تنزيل الملف...");
+                    link.click();
+                    document.body.removeChild(link);
+                    console.log("تم الانتهاء من عملية التصدير.");
+                } catch (e) {
+                    alert("حدث خطأ أثناء محاولة تصدير الملف: " + e.message);
+                    console.error("خطأ التصدير: ", e);
+                }
+            });
+
+            function saveLog(log) {
+                try {
+                    let logs = JSON.parse(localStorage.getItem('workerLogs')) || [];
+                    logs.unshift(log);
+                    localStorage.setItem('workerLogs', JSON.stringify(logs));
+                    // رسالة تأكيد الحفظ
+                    console.log("تم حفظ سجل جديد بنجاح في التخزين المحلي.");
+                } catch (e) {
+                    alert("حدث خطأ أثناء محاولة حفظ البيانات: " + e.message);
+                    console.error("خطأ الحفظ: ", e);
+                }
+            }
+
+            function loadLogs() {
+                try {
+                    let logs = JSON.parse(localStorage.getItem('workerLogs')) || [];
+                    // رسالة عند تحميل البيانات
+                    console.log(`تم العثور على ${logs.length} سجلات محفوظة.`);
+                    if (logs.length > 0) {
+                        logs.forEach(log => addLogToTable(log));
+                        updateTotals();
+                    }
+                } catch (e) {
+                    alert("حدث خطأ أثناء محاولة تحميل البيانات المحفوظة: " + e.message);
+                    console.error("خطأ التحميل: ", e);
+                }
+            }
+            
+            // (بقية الدوال بدون تغيير)
+            function addLogToTable(log) {
+                const logTableBody = document.querySelector('#log-table tbody');
+                const noLogsMessage = document.getElementById('no-logs-message');
+                noLogsMessage.style.display = 'none';
+                const row = logTableBody.insertRow(0);
+                const netColor = log.net >= 0 ? 'green' : 'red';
+                row.innerHTML = `<td>${log.date}</td><td>${log.pieces}</td><td>${log.revenue.toFixed(2)}</td><td>${log.expenses.toFixed(2)}</td><td style="color: ${netColor}; font-weight: bold;">${log.net.toFixed(2)}</td>`;
+            }
+
+            function updateTotals() {
+                const totalRevenueEl = document.getElementById('total-revenue');
+                const totalExpensesEl = document.getElementById('total-expenses');
+                const netProfitEl = document.getElementById('net-profit');
+                let logs = JSON.parse(localStorage.getItem('workerLogs')) || [];
+                const totalRevenue = logs.reduce((sum, log) => sum + log.revenue, 0);
+                const totalExpenses = logs.reduce((sum, log) => sum + log.expenses, 0);
+                const netProfit = totalRevenue - totalExpenses;
+                totalRevenueEl.textContent = `${totalRevenue.toFixed(2)} جنيه سوداني`;
+                totalExpensesEl.textContent = `${totalExpenses.toFixed(2)} جنيه سوداني`;
+                netProfitEl.textContent = `${netProfit.toFixed(2)} جنيه سوداني`;
+                netProfitEl.style.color = netProfit >= 0 ? '#28a745' : '#dc3545';
+            }
+        });
+    </script>
+</body>
+</html>
